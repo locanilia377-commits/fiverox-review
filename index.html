@@ -338,7 +338,7 @@ main{padding-top:18px}
 <meta property="og:locale" content="ru_RU">
 <link rel="canonical" href="https://locanilia377-commits.github.io/fiverox-review/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="fx-edition" content="2026-12-14-magazine"><style>
+<meta name="fx-edition" content="2026-12-14-paper"><style>
 #book .print-page {min-height:0;padding:0;overflow:hidden;background:#f4f2eb;aspect-ratio:440/710}
 #book .print-page img {display:block;width:100%;height:auto;aspect-ratio:440/710}
 #book .print-page[hidden] {display:none}
@@ -407,6 +407,29 @@ body.fx-source-open{overflow:hidden}
  }
  @media(max-width:350px) {#toc:not([hidden]){grid-template-columns:1fr}}
 }
+</style><style id="fx-paper-style">
+@media screen{
+ body{background:radial-gradient(ellipse at 50% -24%,#1b2b2b 0%,#0b1114 64%)}
+ #book {touch-action:pan-y pinch-zoom;overflow:clip}
+ #book.enhanced.single:has(> #p1:not([hidden])){overflow:clip}
+ #book .print-page>img{user-select:none;-webkit-user-drag:none}
+ #book.enhanced .page {box-shadow:0 10px 36px #0009,inset 0 0 0 1px #cbd7cc22}
+ #book.enhanced.spread::after{width:19px;background:linear-gradient(90deg,transparent,#00000012 27%,#00000033 48%,#0000004c 50%,#00000026 53%,#0000000c 75%,transparent)}
+ #book>.paper-leaf{position:absolute;top:0;left:0;width:100%;z-index:4;pointer-events:none}
+ #book.paper-held{user-select:none;-webkit-user-select:none}
+ @media(hover:hover) and (pointer:fine){
+  #book.enhanced .page{cursor:grab}
+  #book.paper-held .page{cursor:grabbing}
+  #book .page-source{cursor:pointer}
+ }
+ @media(min-width:761px){
+  #book.enhanced.spread{grid-template-columns:repeat(2,minmax(0,min(565px,calc((100svh - 73px) * .61972))))}
+ }
+ @media(orientation:portrait) and (max-width:760px) and (min-height:590px){
+  #book.enhanced.single{grid-template-columns:minmax(0,calc((100svh - 62px) * .61972))}
+ }
+}
+@media print{.paper-leaf{display:none!important}}
 </style></head>
 <body>
 <nav id="toc" hidden aria-label="Оглавление"><a href="#p1"><b>01</b> Обложка</a><a href="#p2"><b>02</b> Содержание</a><a href="#p3"><b>03</b> Колонка автора</a><a href="#p4"><b>04</b> Авторынок и премиальные автомобили</a><a href="#p6"><b>06</b> Работы студий</a><a href="#p8"><b>08</b> Материалы и акции</a><a href="#p10"><b>10</b> Тонировка и технологии</a><a href="#p14"><b>14</b> От Лас-Вегаса до Шанхая</a><a href="#p16"><b>16</b> Детейлинг, дилеры пленок, обучение</a><a href="#p20"><b>20</b> PR и реклама</a><a href="#p22"><b>22</b> Хронология и первоисточники</a><a href="#p23"><b>23</b> Наш ответ рынку</a><a href="#p24"><b>24</b> Портал и CRM изнутри</a><a href="#p25"><b>25</b> «Мы идем к вам»</a><a href="#p26"><b>26</b> Что за этим последует</a><a href="#p27"><b>27</b> Тест прошел. Что будет дальше?</a><a href="#p28"><b>28</b> ИТ-инфраструктура</a><a href="#p29"><b>29</b> Контур FIVEROX</a></nav>
@@ -1601,6 +1624,7 @@ UMI на MIMS  KPAL на MIMS
 
 
 <noscript><style>.reader,#menu{display:none}#book{display:block}.page{margin:1rem auto}</style></noscript>
+<script src="assets/paper-turn-v1.js"></script>
 <script>
 "use strict";
 (() => {
@@ -1609,7 +1633,7 @@ UMI на MIMS  KPAL на MIMS
   const counter=document.querySelector("#counter"),dots=document.querySelector("#dots");
   const mq=matchMedia("(max-width: 760px)"),reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const menu=document.querySelector("#menu"),toc=document.querySelector("#toc");
-  const n=pages.length, icons=[]; let current=0,busy=false,th=null,start=null;
+  const n=pages.length, icons=[]; let current=0, paper;
   function spread(k){if(mq.matches||k===0)return [k]; const left=k%2?k:k-1; return left+1<n?[left,left+1]:[left];}
   const fromHash=()=>{const m=location.hash.match(/^#p([1-9]\d?)$/);const k=m?Number(m[1])-1:0;return k>=0&&k<n?k:0;};
   const first=k=>spread(k)[0], last=k=>spread(k).at(-1);
@@ -1630,56 +1654,40 @@ UMI на MIMS  KPAL на MIMS
     counter.textContent=shown.map(k=>k+1).join("–")+" / "+n;
     document.body.dataset.pages=shown.map(x=>x+1).join(",");
   }
-  function stop(){if(th){th.remove();th=null;}busy=false;}
-  function face(p,dir){
-    const f=document.createElement("div"),c=p.cloneNode(true);f.className="turn-face "+dir;
-    c.removeAttribute("hidden");c.removeAttribute("id");c.inert=true;f.append(c);return f;
-  }
   function go(i,opt={}){
-    if(i<0||i>=n||busy)return;
+    if(i<0||i>=n)return;
     const before=spread(current),after=spread(i);
-    if(before.join()===after.join()){if(opt.hash!==false){history.replaceState(null,"","#p"+(i+1));}current=i;return;}
-    const forward=after[0]>before[0], old=pages[forward?before.at(-1):before[0]];
-    const over=book.getBoundingClientRect(), size=old.getBoundingClientRect();
-    if(opt.scroll!==false && (mq.matches||over.top<-28))window.scrollTo({top:0,behavior:"instant"});
-    if(!reduce.matches && opt.anim!==false && before.length===after.length){
-      busy=true;th=document.createElement("div");th.className="turn active "+(forward?"next":"prev");
-      th.setAttribute("aria-hidden","true");th.inert=true;
-      Object.assign(th.style,{left:size.left-over.left+"px",top:"0px",height:size.height+"px",width:size.width+"px"});
-      th.append(face(old,"front"),face(pages[forward?after[0]:after.at(-1)],"back"));
-      book.append(th);th.addEventListener("animationend",stop,{once:true});setTimeout(stop,600);
-    }
+    if(before.join()!==after.join() && opt.scroll!==false &&
+      (mq.matches||book.getBoundingClientRect().top<-28))window.scrollTo({top:0,behavior:"instant"});
     render(i);
     if(opt.hash!==false)history.replaceState(null,"","#p"+(i+1));
   }
+  paper=window.installFXPaper?.({book,pages,spread,current:()=>current,open:go,reduce});
+  function turn(forward){
+    if(paper)paper.jump(forward);
+    else go(forward?last(current)+1:first(current)-1);
+  }
   book.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#p"]'); if(!a)return;
-    e.preventDefault();stop();go(Number(a.hash.slice(2))-1);
+    e.preventDefault();paper?.clear();go(Number(a.hash.slice(2))-1);
   });
-  prev.addEventListener("click",()=>go(first(current)-1));
-  next.addEventListener("click",()=>go(last(current)+1));
+  prev.addEventListener("click",()=>turn(false));
+  next.addEventListener("click",()=>turn(true));
   function menuState(open){toc.hidden=!open;menu.setAttribute("aria-expanded",String(open));}
   menu.addEventListener("click",()=>{menuState(toc.hidden);if(!toc.hidden)toc.querySelector("a")?.focus({preventScroll:true});});
   document.addEventListener("click",e=>{if(!toc.hidden&&!e.target.closest("#toc,#menu"))menuState(false);});
   [...toc.querySelectorAll("a")].forEach(a=>a.addEventListener("click",e=>{
-    e.preventDefault();menuState(false);go(Number(a.hash.slice(2))-1);menu.focus({preventScroll:true});
+    e.preventDefault();menuState(false);paper?.clear();go(Number(a.hash.slice(2))-1);menu.focus({preventScroll:true});
   }));
   document.addEventListener("keydown",e=>{
     if(e.key==="Escape"&&!toc.hidden){menuState(false);menu.focus();return;}
     if(document.querySelector("dialog[open]")||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
     const t=e.target;if(t&&(t.isContentEditable||["INPUT","SELECT","TEXTAREA"].includes(t.tagName)))return;
-    if(e.key==="ArrowRight"){e.preventDefault();go(last(current)+1);}
-    if(e.key==="ArrowLeft"){e.preventDefault();go(first(current)-1);}
+    if(e.key==="ArrowRight"){e.preventDefault();turn(true);}
+    if(e.key==="ArrowLeft"){e.preventDefault();turn(false);}
   });
-  book.addEventListener("touchstart",e=>{const t=e.touches[0]; start=t?{x:t.clientX,y:t.clientY}:null;},{passive:true});
-  book.addEventListener("touchend",e=>{
-    if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;
-    if(Math.abs(dx)<50||Math.abs(dx)<1.35*Math.abs(dy))return;
-    go(dx<0?last(current)+1:first(current)-1);
-  },{passive:true});
-  book.addEventListener("touchcancel",()=>start=null,{passive:true});
-  addEventListener("hashchange",()=>{stop();go(fromHash(),{hash:false,anim:false});});
-  mq.addEventListener("change",()=>{stop();render(current);});
+  addEventListener("hashchange",()=>{paper?.clear();go(fromHash(),{hash:false});});
+  mq.addEventListener("change",()=>{paper?.clear();render(current);});
   book.classList.add("enhanced");render(fromHash());
 })();
 </script>
